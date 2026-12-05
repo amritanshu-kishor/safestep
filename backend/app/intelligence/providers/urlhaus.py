@@ -41,7 +41,7 @@ class URLhausProvider(BaseProvider):
     def get_provider_name(self) -> str:
         return "urlhaus"
 
-    def check_threat(self, indicator: str, **kwargs: Any) -> ProviderResponse:
+    async def check_threat(self, indicator: str, **kwargs: Any) -> ProviderResponse:
         """Check if a URL or hash is malicious according to URLhaus.
 
         Args:

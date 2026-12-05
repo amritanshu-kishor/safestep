@@ -67,7 +67,7 @@ class GeminiProvider(BaseProvider):
     def get_provider_name(self) -> str:
         return "gemini_ai"
 
-    def check_threat(self, indicator: str, **kwargs: Any) -> ProviderResponse:
+    async def check_threat(self, indicator: str, **kwargs: Any) -> ProviderResponse:
         """Analyze text indicator using Gemini AI.
 
         Args:

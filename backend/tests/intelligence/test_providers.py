@@ -44,7 +44,7 @@ MOCK_GEMINI_CLEAN_RESPONSE = {
                     {
                         "text": "Analysis complete. No significant scam patterns detected in the provided text. The text appears to be a normal business communication."
                     }
-                }
+                ]
             }
         }
     ],
@@ -115,139 +115,103 @@ class TestProviderInitialization:
         assert provider is None
 
 
+@pytest.mark.asyncio
 class TestProviderAnalysis:
     """Test provider analysis with mocked responses."""
-
-    def test_gemini_analysis_with_mock(self):
-        """Gemini provider analysis with mocked response."""
-        from app.intelligence.integrations import get_gemini_provider
-
-        with patch(
-            "app.intelligence.integrations.get_gemini_provider",
-            return_value=MagicMock(),
-        ):
-            # The mock should return a proper ProviderResponse
-            provider = get_gemini_provider()
-            # When key is available, provider should be initialized
-            # If not, it should be None
-            # We test the analyze_with_providers function instead
-            pass
 
     @patch(
         "app.intelligence.providers.gemini.httpx.AsyncClient"
     )
-    def test_gemini_integration_mocked(self, mock_client):
+    async def test_gemini_integration_mocked(self, mock_client):
         """Test Gemini integration with mocked httpx client."""
-        import asyncio
+        # Configure the mock
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = MOCK_GEMINI_RESPONSE
 
-        async def run_test():
-            # Configure the mock
-            mock_response = MagicMock()
-            mock_response.status_code = 200
-            mock_response.json.return_value = MOCK_GEMINI_RESPONSE
+        mock_client.return_value.__aenter__.return_value.post.return_value = mock_response
 
-            mock_client.return_value.__aenter__.return_value.post.return_value = mock_response
+        from app.intelligence.integrations import analyze_with_providers
+        result = analyze_with_providers(
+            "URGENT: Verify your account immediately!",
+            indicator_type="text",
+            threat_level_hint="phishing",
+        )
 
-            from app.intelligence.integrations import analyze_with_providers
-            result = await asyncio.get_event_loop().run_until_complete(
-                analyze_with_providers(
-                    "URGENT: Verify your account immediately!",
-                    indicator_type="text",
-                    threat_level_hint="phishing",
-                )
-            )
+        # Verify structure
+        assert "provider_results" in result
+        assert "overall_status" in result
+        assert "combined_evidence" in result
+        assert "analysis_summary" in result
+        assert "indicator_type" in result
 
-            # Verify structure
-            assert "provider_results" in result
-            assert "overall_status" in result
-            assert "combined_evidence" in result
-            assert "analysis_summary" in result
-            assert "indicator_type" in result
+        # Verify overall status structure
+        assert "threat_status" in result["overall_status"]
+        assert "confidence" in result["overall_status"]
+        assert "reason" in result["overall_status"]
 
-            # Verify overall status structure
-            assert "threat_status" in result["overall_status"]
-            assert "confidence" in result["overall_status"]
-            assert "reason" in result["overall_status"]
-
-            print(f"Gemini integration test result: {result['overall_status']}")
-
-        asyncio.run(run_test())
+        print(f"Gemini integration test result: {result['overall_status']}")
 
     @patch(
         "app.intelligence.providers.google_safe_browsing.httpx.AsyncClient"
     )
-    def test_google_sb_integration_mocked(self, mock_client):
+    async def test_google_sb_integration_mocked(self, mock_client):
         """Test Google Safe Browsing integration with mocked httpx client."""
-        import asyncio
+        # Configure the mock for threat response
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = MOCK_Google_SB_THREAT_RESPONSE
 
-        async def run_test():
-            # Configure the mock for threat response
-            mock_response = MagicMock()
-            mock_response.status_code = 200
-            mock_response.json.return_value = MOCK_Google_SB_THREAT_RESPONSE
+        # Configure the mock for clean response
+        mock_response_clean = MagicMock()
+        mock_response_clean.status_code = 200
+        mock_response_clean.json.return_value = MOCK_Google_SB_CLEAN_RESPONSE
 
-            # Configure the mock for clean response
-            mock_response_clean = MagicMock()
-            mock_response_clean.status_code = 200
-            mock_response_clean.json.return_value = MOCK_Google_SB_CLEAN_RESPONSE
+        # Set up post for threat check
+        mock_client.return_value.__aenter__.return_value.post.return_value = mock_response
 
-            # Set up post for threat check
-            mock_client.return_value.__aenter__.return_value.post.return_value = mock_response
-            # Set up get for clean check (we'll test separately)
+        from app.intelligence.integrations import analyze_with_providers
+        result = analyze_with_providers(
+            "http://example-scam.com",
+            indicator_type="url",
+        )
 
-            from app.intelligence.integrations import analyze_with_providers
-            result = await asyncio.get_event_loop().run_until_complete(
-                analyze_with_providers(
-                    "http://example-scam.com",
-                    indicator_type="url",
-                )
-            )
+        # Verify structure
+        assert "provider_results" in result
+        assert "overall_status" in result
+        assert "combined_evidence" in result
 
-            # Verify structure
-            assert "provider_results" in result
-            assert "overall_status" in result
-            assert "combined_evidence" in result
-
-            print(f"Google SB integration test result: threat_status={result['overall_status']['threat_status']}, confidence={result['overall_status']['confidence']}")
-
-        asyncio.run(run_test())
+        print(f"Google SB integration test result: threat_status={result['overall_status']['threat_status']}, confidence={result['overall_status']['confidence']}")
 
     @patch(
         "app.intelligence.providers.urlhaus.httpx.AsyncClient"
     )
-    def test_urlhaus_integration_mocked(self, mock_client):
+    async def test_urlhaus_integration_mocked(self, mock_client):
         """Test URLhaus integration with mocked httpx client."""
-        import asyncio
+        # Configure the mock for threat response
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = MOCK_URLHAUS_THREAT_RESPONSE
 
-        async def run_test():
-            # Configure the mock for threat response
-            mock_response = MagicMock()
-            mock_response.status_code = 200
-            mock_response.json.return_value = MOCK_URLHAUS_THREAT_RESPONSE
+        # Configure the mock for clean response
+        mock_response_clean = MagicMock()
+        mock_response_clean.status_code = 200
+        mock_response_clean.json.return_value = MOCK_URLHAUS_CLEAN_RESPONSE
 
-            # Configure the mock for clean response
-            mock_response_clean = MagicMock()
-            mock_response_clean.status_code = 200
-            mock_response_clean.json.return_value = MOCK_URLHAUS_CLEAN_RESPONSE
+        # Set up URLhaus threat check
+        mock_client.return_value.__aenter__.return_value.get.return_value = mock_response
 
-            # Set up URLhaus threat check
-            mock_client.return_value.__aenter__.return_value.get.return_value = mock_response
+        from app.intelligence.integrations import analyze_with_providers
+        result = analyze_with_providers(
+            "http://malware-example.com/file.exe",
+            indicator_type="url",
+        )
 
-            from app.intelligence.integrations import analyze_with_providers
-            result = await asyncio.get_event_loop().run_until_complete(
-                analyze_with_providers(
-                    "http://malware-example.com/file.exe",
-                    indicator_type="url",
-                )
-            )
+        # Verify structure
+        assert "provider_results" in result
+        assert "overall_status" in result
 
-            # Verify structure
-            assert "provider_results" in result
-            assert "overall_status" in result
-
-            print(f"URLhaus integration test result: threat_status={result['overall_status']['threat_status']}, confidence={result['overall_status']['confidence']}")
-
-        asyncio.run(run_test())
+        print(f"URLhaus integration test result: threat_status={result['overall_status']['threat_status']}, confidence={result['overall_status']['confidence']}")
 
 
 class TestProviderClassification:

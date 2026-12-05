@@ -42,7 +42,7 @@ class GoogleSafeBrowsingProvider(BaseProvider):
     def get_provider_name(self) -> str:
         return "google_safe_browsing"
 
-    def check_threat(self, indicator: str, **kwargs: Any) -> ProviderResponse:
+    async def check_threat(self, indicator: str, **kwargs: Any) -> ProviderResponse:
         """Check if a URL or hash is flagged by Google Safe Browsing.
 
         Args:
