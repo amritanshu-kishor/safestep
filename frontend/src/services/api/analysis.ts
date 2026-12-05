@@ -25,22 +25,69 @@ export async function analyzeUrl(url: string, signal?: AbortSignal): Promise<Ana
   return normalizeAnalysisResponse(data);
 }
 
+async function extractAudioMetadata(
+  file: File
+): Promise<{ duration: number; sample_rate: number }> {
+  const fallback = {
+    duration: Math.max(1, Number((file.size / 16000).toFixed(2))),
+    sample_rate: 44100,
+  };
+  if (typeof window === "undefined") return fallback;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return fallback;
+
+  let ctx: AudioContext | null = null;
+  try {
+    ctx = new AudioCtx();
+    const buf = await file.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(buf);
+    return {
+      duration: Number(decoded.duration.toFixed(2)) || fallback.duration,
+      sample_rate: decoded.sampleRate || fallback.sample_rate,
+    };
+  } catch {
+    return fallback;
+  } finally {
+    ctx?.close?.().catch(() => {});
+  }
+}
+
 export async function analyzeAudio(
   file: File,
-  notes?: string,
+  _notes?: string,
   signal?: AbortSignal
 ): Promise<AnalysisResult> {
-  const form = new FormData();
-  form.append("file", file);
-  if (notes?.trim()) {
-    form.append("context", notes.trim());
-  }
+  const meta = await extractAudioMetadata(file);
   const data = await apiRequest<unknown>("/api/v1/analyze/audio", {
     method: "POST",
-    body: form,
+    body: {
+      filename: file.name,
+      duration: meta.duration,
+      sample_rate: meta.sample_rate,
+    },
     signal,
   });
   return normalizeAnalysisResponse(data);
+}
+
+async function extractDocumentText(file: File, issuerClaim?: string): Promise<string> {
+  const prefix = issuerClaim?.trim() ? `Claimed issuer: ${issuerClaim.trim()}\n` : "";
+  if (
+    file.type === "text/plain" ||
+    file.type === "text/html" ||
+    file.type === "application/json" ||
+    /\.(txt|html?|json)$/i.test(file.name)
+  ) {
+    try {
+      const raw = await file.text();
+      if (raw.trim()) return `${prefix}${raw.slice(0, 50000)}`;
+    } catch {
+      // Fall through to metadata summary
+    }
+  }
+  return `${prefix}Uploaded document: ${file.name} (${file.type || "binary"}, ${file.size} bytes)`;
 }
 
 export async function analyzeDocument(
@@ -48,14 +95,13 @@ export async function analyzeDocument(
   issuerClaim?: string,
   signal?: AbortSignal
 ): Promise<AnalysisResult> {
-  const form = new FormData();
-  form.append("file", file);
-  if (issuerClaim?.trim()) {
-    form.append("claimed_issuer", issuerClaim.trim());
-  }
+  const content = await extractDocumentText(file, issuerClaim);
   const data = await apiRequest<unknown>("/api/v1/analyze/document", {
     method: "POST",
-    body: form,
+    body: {
+      filename: file.name,
+      content,
+    },
     signal,
   });
   return normalizeAnalysisResponse(data);

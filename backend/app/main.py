@@ -10,6 +10,8 @@ from .api.routes.payment import router as payment_router
 from .api.routes.document import router as document_router
 from .api.routes.audio import router as audio_router
 from .api.routes.auth import router as auth_router
+from .api.routes.guardian import router as guardian_router
+from .api.routes.intelligence import router as intelligence_router
 
 app = FastAPI(
     title="ScamShield Sentinel API",
@@ -34,6 +36,8 @@ app.include_router(payment_router, tags=["analysis"])
 app.include_router(document_router, tags=["analysis"])
 app.include_router(audio_router, tags=["analysis"])
 app.include_router(auth_router, tags=["auth"])
+app.include_router(guardian_router, tags=["guardian"])
+app.include_router(intelligence_router, tags=["intelligence"])
 
 
 @app.on_event("startup")

@@ -54,8 +54,32 @@ async def analyze_document(
        if filename_lower.endswith(ext):
            red_flags.append(f"Suspicious file extension: {ext}")
 
+   # Calibrate threat level, confidence, and verification status from detected red flags
+   has_exec_ext = any(filename_lower.endswith(ext) for ext in suspicious_extensions)
+   flag_count = len(red_flags)
+   if has_exec_ext or flag_count >= 3:
+       threat_level = "CRITICAL" if has_exec_ext else "HIGH"
+       detection_confidence = round(min(0.95, 0.72 + 0.07 * flag_count), 2)
+       verification_status = "SUSPICIOUS"
+       scam_category = "Document Fraud / Phishing"
+   elif flag_count == 2:
+       threat_level = "HIGH"
+       detection_confidence = 0.78
+       verification_status = "SUSPICIOUS"
+       scam_category = "Document Fraud / Phishing"
+   elif flag_count == 1:
+       threat_level = "MEDIUM"
+       detection_confidence = 0.62
+       verification_status = "SUSPICIOUS"
+       scam_category = "Suspicious Document Content"
+   else:
+       threat_level = "LOW"
+       detection_confidence = 0.45
+       verification_status = "UNVERIFIED"
+       scam_category = None
+
    # Generate incident ID
-   incident_id = f"inc-{hash(request.filename + request.content) % 100000:05d}"
+   incident_id = f"inc-{abs(hash(request.filename + request.content)) % 100000:05d}"
 
    # Create incident record
    immediate_actions_str = "\n".join([
@@ -67,9 +91,10 @@ async def analyze_document(
    incident = IncidentModel(
        incident_id=incident_id,
        input_type="document",
-       threat_level="UNVERIFIED",
-       scam_category=None,
-       verification_status="INDEPENDENTLY_CONFIRMED_LEGITIMATE",
+       threat_level=threat_level,
+       scam_category=scam_category,
+       detection_confidence=detection_confidence,
+       verification_status=verification_status,
        threat_summary="Document analysis performed via rule-based pattern matching",
        red_flags_detected="; ".join(red_flags) if red_flags else "",
        immediate_actions=immediate_actions_str,
@@ -88,10 +113,10 @@ async def analyze_document(
    return {
        "incident_id": incident.incident_id,
        "input_type": "document",
-       "threat_level": "UNVERIFIED",
-       "detection_confidence": 0.0,
-       "scam_category": None,
-       "verification_status": "INDEPENDENTLY_CONFIRMED_LEGITIMATE",
+       "threat_level": threat_level,
+       "detection_confidence": detection_confidence,
+       "scam_category": scam_category,
+       "verification_status": verification_status,
        "threat_summary": "Document analysis performed via rule-based pattern matching",
        "red_flags_detected": red_flags if red_flags else [],
        "evidence_references": [],

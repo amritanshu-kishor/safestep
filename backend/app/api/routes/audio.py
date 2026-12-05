@@ -58,8 +58,32 @@ async def analyze_audio(
    if request.duration > 60:
        red_flags.append("Long audio duration may contain automated voice message")
 
+   # Calibrate threat level, confidence, and verification status from detected red flags
+   has_exec_ext = any(filename_lower.endswith(ext) for ext in scam_extensions)
+   flag_count = len(red_flags)
+   if has_exec_ext or flag_count >= 3:
+       threat_level = "CRITICAL" if has_exec_ext else "HIGH"
+       detection_confidence = round(min(0.95, 0.72 + 0.07 * flag_count), 2)
+       verification_status = "SUSPICIOUS"
+       scam_category = "Voice Phishing / Vishing"
+   elif flag_count == 2:
+       threat_level = "HIGH"
+       detection_confidence = 0.78
+       verification_status = "SUSPICIOUS"
+       scam_category = "Voice Phishing / Vishing"
+   elif flag_count == 1:
+       threat_level = "MEDIUM"
+       detection_confidence = 0.62
+       verification_status = "SUSPICIOUS"
+       scam_category = "Potential Vishing Indicator"
+   else:
+       threat_level = "LOW"
+       detection_confidence = 0.45
+       verification_status = "UNVERIFIED"
+       scam_category = None
+
    # Generate incident ID
-   incident_id = f"inc-{hash(request.filename) % 100000:05d}"
+   incident_id = f"inc-{abs(hash(request.filename)) % 100000:05d}"
 
    # Create incident record
    immediate_actions_str = "Review audio characteristics and verify through official channels"
@@ -67,9 +91,10 @@ async def analyze_audio(
    incident = IncidentModel(
        incident_id=incident_id,
        input_type="audio",
-       threat_level="UNVERIFIED",
-       scam_category=None,
-       verification_status="INDEPENDENTLY_CONFIRMED_LEGITIMATE",
+       threat_level=threat_level,
+       scam_category=scam_category,
+       detection_confidence=detection_confidence,
+       verification_status=verification_status,
        threat_summary="Audio analysis performed via rule-based pattern matching on filename and metadata",
        red_flags_detected="; ".join(red_flags) if red_flags else "",
        immediate_actions=immediate_actions_str,
@@ -88,10 +113,10 @@ async def analyze_audio(
    return {
        "incident_id": incident.incident_id,
        "input_type": "audio",
-       "threat_level": "UNVERIFIED",
-       "detection_confidence": 0.0,
-       "scam_category": None,
-       "verification_status": "INDEPENDENTLY_CONFIRMED_LEGITIMATE",
+       "threat_level": threat_level,
+       "detection_confidence": detection_confidence,
+       "scam_category": scam_category,
+       "verification_status": verification_status,
        "threat_summary": "Audio analysis performed via rule-based pattern matching on filename and metadata",
        "red_flags_detected": red_flags if red_flags else [],
        "evidence_references": [],

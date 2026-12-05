@@ -45,3 +45,31 @@ class Incident(Base):
     family_relay_payload = Column(String, nullable=True, server_default="NOT_APPLICABLE")
     evidence_preservation = Column(String, nullable=True, server_default="NOT_RUN")
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class GuardianContact(Base):
+    """Authorized trusted contact for Family Guardian relays."""
+    __tablename__ = "guardian_contacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    relationship = Column(String, nullable=False)
+    channel = Column(String, nullable=False)
+    consent_status = Column(String, nullable=False, default="authorized")
+    alert_preference = Column(String, nullable=False, default="high_and_critical")
+    last_notified_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class GuardianAlert(Base):
+    """Dispatched Family Guardian alert record."""
+    __tablename__ = "guardian_alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    contact_id = Column(Integer, nullable=False, index=True)
+    contact_name = Column(String, nullable=False)
+    incident_id = Column(String, nullable=True)
+    severity = Column(String, nullable=False, default="HIGH")
+    status = Column(String, nullable=False, default="sent")
+    summary = Column(String, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
