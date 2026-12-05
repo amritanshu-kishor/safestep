@@ -2,11 +2,11 @@ FROM python:3.10-slim
 
 WORKDIR /app
 
-COPY pyproject.toml poetry.lock* /app/
+COPY pyproject.toml /app/
 
-RUN pip install --no-cache-dir -r /app/pyproject.toml 2>/dev/null || pip install --no-cache-dir fastapi uvicorn sqlalchemy alembic
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]" sqlalchemy alembic pydantic
 
-COPY backend/ /app/
+COPY . /app/
 
 EXPOSE 8000
 
