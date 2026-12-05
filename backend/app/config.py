@@ -34,6 +34,7 @@ OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
 # Threat Intelligence
 GOOGLE_SAFE_BROWSING_KEY: str = os.getenv("GOOGLE_SAFE_BROWSING_KEY", "")
 URLHAUS_API_KEY: str = os.getenv("URLHAUS_API_KEY", "")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
 
 # File upload
 MAX_UPLOAD_SIZE: int = int(os.getenv("MAX_UPLOAD_SIZE", "10485760"))  # 10MB
