@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY pyproject.toml /app/
 
-RUN pip install --no-cache-dir fastapi sqlalchemy uvicorn[standard] pydantic httpx bcrypt pytest pytest-asyncio
+RUN pip install --no-cache-dir fastapi sqlalchemy uvicorn[standard] pydantic httpx bcrypt pytest pytest-asyncio psycopg2-binary
 
 COPY . /app/
 
