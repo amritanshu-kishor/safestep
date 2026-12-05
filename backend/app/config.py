@@ -7,7 +7,8 @@ ENVIRONMENT: Literal["development", "staging", "production"] = os.getenv("ENVIRO
 
 # Server
 HOST: str = os.getenv("HOST", "0.0.0.0")
-PORT: int = int(os.getenv("PORT", "8000"))
+_raw_port = os.getenv("PORT", "8000")
+PORT: int = int(_raw_port) if _raw_port.isdigit() else 8000
 DEBUG: bool = os.getenv("DEBUG", "True").lower() == "true"
 
 # Database
