@@ -71,4 +71,6 @@ export const routerConfig = [
   { path: "*", element: <NotFoundPage /> },
 ];
 
-export const appRouter = createBrowserRouter(routerConfig);
+export const appRouter = createBrowserRouter(routerConfig, {
+  basename: import.meta.env.BASE_URL,
+});
